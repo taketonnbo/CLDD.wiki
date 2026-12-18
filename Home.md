@@ -50,7 +50,8 @@ CLDD/
 
 ---
 
-## 関連ドキュメント
+## 関連ドキュメント・ライセンス
 
 - [README.md](https://github.com/taketonnbo/CLDD/blob/main/README.md)
 - [`cldd.yml` 設定仕様書](https://github.com/taketonnbo/CLDD/blob/main/docs/cldd_yml_spec.md)
+- [LICENSE（MIT License）](https://github.com/taketonnbo/CLDD/blob/main/LICENSE)
