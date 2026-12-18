@@ -27,6 +27,8 @@ cd CLDD
 python init_project.py --target /path/to/your-repo
 ```
 
+> **Windows / Git Bash 利用時の注意**: `/path/to/your-repo` はプレースホルダーです。実際の導入先パス（例: `"C:\Users\<user>\repos\my-app"` や相対パス `..`）へ置き換えて指定してください。Git Bash で先頭 `/` のパスをそのまま渡すと `C:\Program Files\Git\...` に自動変換され権限エラーになります。また、CLDD 本体は導入先リポジトリの**外側**にクローンして実行することを推奨します。
+
 ### 非対話モードで導入する場合
 
 **日本語仕様書構成（`設計/原典/` 系）:**
@@ -51,6 +53,25 @@ python init_project.py \
   --non-interactive \
   --dry-run
 ```
+
+### `Autonomous mode`（自律モード）の違いと選び方
+
+`init_project.py` の対話プロンプト（または `--autonomous-mode` オプション）で選択する設定は、`cldd.yml` の `loop.autonomous_mode` に保存されます。違いは **「Epic 統合 PR（`epic/<番号>-...` → ベースブランチ）を自動マージするか、人間の承認を待つか」** です。
+
+| 項目 | `epic_manual_merge`（既定） | `full_auto` |
+| :--- | :--- | :--- |
+| **Epic 統合 PR のベースブランチマージ** | **自動マージ禁止**（統合 PR 作成後に停止し、人間の確認・承認を待つ） | **条件付き自動マージ**（`run-project-loop` 制御下で下記 5 条件すべてを機械確認後に自動マージ） |
+| **マージ後の次工程** | 人間がマージ判断してから次サイクルへ進む | 自動マージ → 完了 Issue・不要ブランチ自動整理 → 中間校合（`collate-specs`）→ 次 Epic へ自律継続 |
+| **向いているケース** | 既存プロジェクトや、Epic ごとの節目で人間が内容を確認してから取り込みたい場合 | 確定済み原典の完了後から、システム全体を一気通貫で構築・検証し切りたい場合 |
+
+- **`full_auto` 時に自動マージが許可される必須条件**（1 つでも未達の場合は自動マージ禁止・停止）：
+  1. 当該 Epic 配下の全子 Issue が Epic 統合ブランチへマージ済みであること
+  2. 統合 PR の独立コンテキストによるレビューが完了し、未解決指摘 0 件かつ `CHANGES_REQUESTED` がないこと
+  3. 最新ベースブランチを非破壊同期したうえで `verify_loop.py --full` が終了コード `0` で合格していること
+  4. GitHub Actions CI の全必須ステータスチェックが合格し、コンフリクトがないこと
+  5. マージ直後に `close-completed-issues`・`cleanup-branches` で整理し、独立コンテキストの中間校合（`collate-specs`）へ進むこと
+- **共通の安全停止ガード**: `full_auto` であっても、①確定済み原典の改定・解釈確定判断、②破壊的・不可逆・外部課金／認証情報・重大ライセンスリスクを伴う判断、③連続失敗や `blocked` 2 件以上蓄積などの回復不能エラー、④Verifier 保護違反検知、のいずれかに該当した場合は直ちに安全停止してユーザーへ確認を仰ぎます。
+- **導入後の変更**: いつでも `cldd.yml` の `loop.autonomous_mode` を書き換えることで切り替え可能です（詳細仕様: [`docs/cldd_yml_spec.md`](https://github.com/taketonnbo/CLDD/blob/main/docs/cldd_yml_spec.md) / [`core/rules/cldd_loop_rules.md`](https://github.com/taketonnbo/CLDD/blob/main/core/rules/cldd_loop_rules.md)）。
 
 ### 導入されるファイル構成（Core とプロジェクト固有の分離）
 
